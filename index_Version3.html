@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资源管理后台</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+.msg {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  padding: 10px 20px; border-radius: 8px; color: white; z-index: 999;
+  transition: all 0.3s;
+}
+.success { background: #10B981; }
+.error { background: #EF4444; }
+#triggerTitle:active { color: #3B82F6; transform: scale(1.03); transition: 0.1s; }
+</style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+<div class="w-full max-w-4xl mx-auto pt-20 px-4">
+
+  <!-- 管理登录区 -->
+  <div id="adminLogin" class="hidden mb-8">
+    <div class="bg-white p-8 rounded-lg shadow-lg">
+      <h1 class="text-2xl font-bold text-center mb-6">资源管理后台</h1>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">账号</label>
+          <input type="text" id="user" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">密码</label>
+          <input type="password" id="pwd" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        <button type="submit" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">登录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 管理面板 -->
+  <div id="adminPanel" class="hidden bg-white p-8 rounded-lg shadow-lg mb-8">
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-xl font-bold">资源管理</h2>
+      <button id="logout" class="text-red-500 hover:text-red-600 transition duration-200">退出登录</button>
+    </div>
+    <!-- 头像管理 -->
+    <div class="border p-4 rounded-lg mb-6">
+      <h3 class="font-medium mb-4">头像管理</h3>
+      <img id="avatarAdmin" src="https://readdy.ai/api/search-image?query=anime%20girl%20white%20hair%20red%20dress&width=120&height=120" class="w-24 h-24 object-cover rounded-full mb-4 border-4 border-white shadow-md" alt="头像">
+      <input type="file" id="avatarFile" accept="image/*" class="hidden">
+      <button onclick="document.getElementById('avatarFile').click()" class="bg-gray-100 px-4 py-2 rounded-lg hover:bg-gray-200 transition duration-200">更换头像</button>
+      <span id="avatarBtns"></span>
+    </div>
+    <!-- 推广区文字编辑 -->
+    <div class="border p-4 rounded-lg mb-6">
+      <h3 class="font-medium mb-4">推广区文字编辑</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">标题</label>
+          <input type="text" id="editTitle" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="土豪专享通道">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">副标题</label>
+          <input type="text" id="editSubtitle" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="19.90元获取500G同人动漫资源+3D同人游戏+漫画资源">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">说明</label>
+          <input type="text" id="editDesc" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="👇 微信扫码购买，AI自动发货 👇">
+        </div>
+        <button id="saveTextEdit" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition duration-200">保存文字</button>
+        <span id="textEditMsg"></span>
+      </div>
+    </div>
+    <!-- 二维码管理 -->
+    <div class="border p-4 rounded-lg mb-6">
+      <h3 class="font-medium mb-4">二维码管理</h3>
+      <img id="qr" src="https://readdy.ai/api/search-image?query=QR%20code%20placeholder&width=200&height=200" class="w-24 h-24 mb-4 object-cover rounded" alt="支付二维码">
+      <input type="file" id="qrFile" accept="image/*" class="hidden">
+      <button onclick="document.getElementById('qrFile').click()" class="bg-gray-100 px-4 py-2 rounded-lg hover:bg-gray-200 transition duration-200">更换二维码</button>
+      <span id="qrBtns"></span>
+    </div>
+    <!-- 资源图片管理 -->
+    <div class="border p-4 rounded-lg">
+      <h3 class="font-medium mb-4">资源图片管理</h3>
+      <div id="resourceList" class="space-y-4"></div>
+      <button id="addResource" class="mt-4 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition duration-200">添加资源图片</button>
+    </div>
+  </div>
+
+  <!-- 前端推广区 -->
+  <div class="text-center">
+    <img id="avatarFront" src="https://readdy.ai/api/search-image?query=anime%20girl%20white%20hair%20red%20dress&width=120&height=120" class="w-24 h-24 rounded-full mx-auto mb-4 border-4 border-white shadow-md" alt="头像">
+    <h1 id="triggerTitle" class="text-2xl font-bold cursor-pointer mb-6">土豪专享通道</h1>
+    <p id="frontSubtitle" class="text-lg mb-4">⬇️ 19.90元获取500G同人动漫资源+3D同人游戏+漫画资源 ⬇️</p>
+    <p id="frontDesc" class="text-lg mb-6">👇 微信扫码购买，AI自动发货 👇</p>
+    <img id="frontQr" src="https://readdy.ai/api/search-image?query=QR%20code%20placeholder&width=200&height=200" class="w-48 h-48 mx-auto mb-6 border-4 border-white shadow-lg rounded-lg object-cover" alt="微信支付二维码">
+    <button class="bg-[#F5A623] text-black font-bold py-3 px-6 rounded-lg text-lg mb-8 hover:bg-[#F5A623]/90 transition duration-200">截图微信扫一扫</button>
+    <p class="text-lg mb-4">⬇️ 同人动漫资源预览 ⬇️</p>
+    <div id="frontResourceList" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+      <!-- 动态渲染资源图片 -->
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // 标题点击5次显示登录
+  let clickCount = 0;
+  const title = document.getElementById('triggerTitle');
+  const loginBox = document.getElementById('adminLogin');
+  title.addEventListener('click', function() {
+    clickCount++;
+    if (clickCount === 5) {
+      loginBox.classList.remove('hidden');
+      showMsg('管理登录区已显示', 'success');
+      clickCount = 0;
+    }
+  });
+
+  // 登录逻辑
+  document.getElementById('loginForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const user = document.getElementById('user').value.trim();
+    const pwd = document.getElementById('pwd').value.trim();
+    if (user === 'admin' && pwd === 'admin123') {
+      loginBox.classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      showMsg('登录成功', 'success');
+    } else {
+      showMsg('账号或密码错误', 'error');
+    }
+  });
+
+  // 登出
+  document.getElementById('logout').addEventListener('click', function() {
+    document.getElementById('adminPanel').classList.add('hidden');
+    loginBox.classList.remove('hidden');
+    document.getElementById('loginForm').reset();
+    showMsg('已退出登录', 'success');
+  });
+
+  // 统一头像变量
+  let avatarOriginSrc = "https://readdy.ai/api/search-image?query=anime%20girl%20white%20hair%20red%20dress&width=120&height=120";
+  document.getElementById('avatarAdmin').src = avatarOriginSrc;
+  document.getElementById('avatarFront').src = avatarOriginSrc;
+
+  // 头像更换
+  document.getElementById('avatarFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showMsg('请选择图片文件（JPG/PNG等）', 'error');
+      return;
+    }
+    const imgUrl = URL.createObjectURL(file);
+    document.getElementById('avatarAdmin').src = imgUrl;
+    showAvatarConfirmBtns(imgUrl);
+  });
+
+  function showAvatarConfirmBtns(imgUrl) {
+    const btns = document.getElementById('avatarBtns');
+    btns.innerHTML = '';
+    const confirm = document.createElement('button');
+    confirm.textContent = "确定";
+    confirm.className = "bg-green-500 text-white px-3 py-1 rounded-lg ml-2";
+    confirm.onclick = function() {
+      avatarOriginSrc = imgUrl;
+      document.getElementById('avatarAdmin').src = imgUrl;
+      document.getElementById('avatarFront').src = imgUrl;
+      btns.innerHTML = '';
+      showMsg('头像更新成功，前台已同步', 'success');
+    };
+    const cancel = document.createElement('button');
+    cancel.textContent = "取消";
+    cancel.className = "bg-gray-300 text-black px-3 py-1 rounded-lg ml-2";
+    cancel.onclick = function() {
+      document.getElementById('avatarAdmin').src = avatarOriginSrc;
+      btns.innerHTML = '';
+      showMsg('已取消更换', 'error');
+    };
+    btns.append(confirm, cancel);
+  }
+
+  // 统一二维码变量
+  let qrOriginSrc = "https://readdy.ai/api/search-image?query=QR%20code%20placeholder&width=200&height=200";
+  document.getElementById('qr').src = qrOriginSrc;
+  document.getElementById('frontQr').src = qrOriginSrc;
+
+  // 二维码更换
+  document.getElementById('qrFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showMsg('请选择图片文件（JPG/PNG等）', 'error');
+      return;
+    }
+    const imgUrl = URL.createObjectURL(file);
+    document.getElementById('qr').src = imgUrl;
+    showQrConfirmBtns(imgUrl);
+  });
+
+  function showQrConfirmBtns(imgUrl) {
+    const btns = document.getElementById('qrBtns');
+    btns.innerHTML = '';
+    const confirm = document.createElement('button');
+    confirm.textContent = "确定";
+    confirm.className = "bg-green-500 text-white px-3 py-1 rounded-lg ml-2";
+    confirm.onclick = function() {
+      qrOriginSrc = imgUrl;
+      document.getElementById('qr').src = imgUrl;
+      document.getElementById('frontQr').src = imgUrl; // 同步到前台
+      btns.innerHTML = '';
+      showMsg('二维码更新成功，前台已同步', 'success');
+    };
+    const cancel = document.createElement('button');
+    cancel.textContent = "取消";
+    cancel.className = "bg-gray-300 text-black px-3 py-1 rounded-lg ml-2";
+    cancel.onclick = function() {
+      document.getElementById('qr').src = qrOriginSrc;
+      btns.innerHTML = '';
+      showMsg('已取消更换', 'error');
+    };
+    btns.append(confirm, cancel);
+  }
+
+  // 推广区文字统一变量
+  let titleText = "土豪专享通道";
+  let subtitleText = "19.90元获取500G同人动漫资源+3D同人游戏+漫画资源";
+  let descText = "👇 微信扫码购买，AI自动发货 👇";
+  // 初始化前台文字
+  function renderFrontText() {
+    document.getElementById('triggerTitle').textContent = titleText;
+    document.getElementById('frontSubtitle').textContent = '⬇️ ' + subtitleText + ' ⬇️';
+    document.getElementById('frontDesc').textContent = descText;
+  }
+  renderFrontText();
+
+  // 后台文字编辑保存
+  document.getElementById('saveTextEdit').addEventListener('click', function() {
+    titleText = document.getElementById('editTitle').value.trim() || "土豪专享通道";
+    subtitleText = document.getElementById('editSubtitle').value.trim() || "19.90元获取500G同人动漫资源+3D同人游戏+漫画资源";
+    descText = document.getElementById('editDesc').value.trim() || "👇 微信扫码购买，AI自动发货 👇";
+    renderFrontText();
+    showMsg('文字已保存，前台已同步', 'success');
+  });
+
+  // 资源图片管理
+  const resourceList = document.getElementById('resourceList');
+  let resources = [
+    {
+      id: 1,
+      src: "https://readdy.ai/api/search-image?query=anime%20resource%20preview&width=100&height=60"
+    }
+  ];
+
+  function renderResources() {
+    resourceList.innerHTML = '';
+    resources.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+      div.dataset.id = item.id;
+
+      // 图片
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.className = "w-20 h-12 object-cover rounded";
+      img.alt = "资源图片" + item.id;
+
+      // 按钮区
+      const btnDiv = document.createElement('div');
+      btnDiv.className = "flex space-x-3";
+
+      // 编辑
+      const editBtn = document.createElement('button');
+      editBtn.className = "text-blue-500 hover:text-blue-600 transition duration-200 edit-btn";
+      editBtn.dataset.id = item.id;
+      editBtn.innerHTML = `<i class="ri-edit-line text-lg"></i>`;
+
+      // 删除
+      const delBtn = document.createElement('button');
+      delBtn.className = "text-red-500 hover:text-red-600 transition duration-200 delete-btn";
+      delBtn.dataset.id = item.id;
+      delBtn.innerHTML = `<i class="ri-delete-bin-line text-lg"></i>`;
+
+      btnDiv.append(editBtn, delBtn);
+      div.append(img, btnDiv);
+
+      // 占位按钮组
+      const confirmSpan = document.createElement('span');
+      confirmSpan.className = "ml-2";
+      confirmSpan.id = "confirmBtns-" + item.id;
+      div.append(confirmSpan);
+
+      resourceList.append(div);
+    });
+    bindResourceEvents();
+    renderFrontResources();
+  }
+
+  // 前台资源预览渲染
+  function renderFrontResources() {
+    const frontList = document.getElementById('frontResourceList');
+    frontList.innerHTML = '';
+    resources.forEach(item => {
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.className = "w-full aspect-[16/9] object-cover rounded-lg shadow-sm";
+      img.alt = "资源预览";
+      frontList.append(img);
+    });
+  }
+
+  renderResources();
+
+  // 添加资源图片（带确认）
+  document.getElementById('addResource').addEventListener('click', function() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showMsg('请选择图片文件', 'error');
+        return;
+      }
+      const imgUrl = URL.createObjectURL(file);
+      // 预览临时图片
+      const tempId = Date.now();
+      const tempDiv = document.createElement('div');
+      tempDiv.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+      tempDiv.dataset.id = tempId;
+      tempDiv.innerHTML = `
+        <img src="${imgUrl}" class="w-20 h-12 object-cover rounded" alt="资源图片${tempId}">
+        <div class="flex space-x-3"></div>
+        <span class="ml-2" id="confirmBtns-${tempId}"></span>
+      `;
+      resourceList.append(tempDiv);
+      showResourceConfirmBtns(tempId, imgUrl, 'add');
+    };
+    input.click();
+  });
+
+  // 编辑资源图片（带确认）
+  function bindResourceEvents() {
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.onclick = function() {
+        const resId = +btn.dataset.id;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function(e) {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showMsg('请选择图片文件', 'error');
+            return;
+          }
+          const imgUrl = URL.createObjectURL(file);
+          showResourceConfirmBtns(resId, imgUrl, 'edit');
+        };
+        input.click();
+      };
+    });
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.onclick = function() {
+        const resId = +btn.dataset.id;
+        if (confirm('确定要删除这个资源图片吗？')) {
+          resources = resources.filter(r => r.id !== resId);
+          renderResources();
+          showMsg('资源图片删除成功，前台已同步', 'success');
+        }
+      }
+    });
+  }
+
+  // 资源图片添加/编辑 确认/取消按钮
+  function showResourceConfirmBtns(resId, imgUrl, mode) {
+    const btnSpan = document.getElementById('confirmBtns-' + resId);
+    if (!btnSpan) return;
+    btnSpan.innerHTML = '';
+    const confirm = document.createElement('button');
+    confirm.textContent = "确定";
+    confirm.className = "bg-green-500 text-white px-3 py-1 rounded-lg ml-2";
+    confirm.onclick = function() {
+      if (mode === 'add') {
+        resources.push({ id: resId, src: imgUrl });
+        renderResources();
+        showMsg('资源图片添加成功，前台已同步', 'success');
+      } else if (mode === 'edit') {
+        resources = resources.map(r => r.id === resId ? { ...r, src: imgUrl } : r);
+        renderResources();
+        showMsg('资源图片更新成功，前台已同步', 'success');
+      }
+    };
+    const cancel = document.createElement('button');
+    cancel.textContent = "取消";
+    cancel.className = "bg-gray-300 text-black px-3 py-1 rounded-lg ml-2";
+    cancel.onclick = function() {
+      if (mode === 'add') {
+        const tempDiv = document.querySelector(`div[data-id="${resId}"]`);
+        tempDiv && tempDiv.remove();
+      }
+      btnSpan.innerHTML = '';
+      showMsg('已取消操作', 'error');
+      renderResources();
+    };
+    btnSpan.append(confirm, cancel);
+
+    // 预览更新
+    const img = document.querySelector(`div[data-id="${resId}"] img`);
+    if (img) img.src = imgUrl;
+  }
+
+  // 消息提示
+  function showMsg(text, type) {
+    const oldMsg = document.querySelector('.msg');
+    if (oldMsg) oldMsg.remove();
+    const msg = document.createElement('div');
+    msg.className = `msg ${type}`;
+    msg.textContent = text;
+    document.body.appendChild(msg);
+    setTimeout(() => {
+      msg.style.opacity = '0';
+      setTimeout(() => msg.remove(), 300);
+    }, 3000);
+  }
+});
+</script>
+</body>
+</html>
